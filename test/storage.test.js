@@ -68,3 +68,14 @@ test('deleteGrid removes the grid', () => {
   deleteGrid(s, id);
   assert.equal(getGrid(s, id), null);
 });
+
+test('malformed entries are dropped and missing fields defaulted', () => {
+  const ok = { id: 'a', createdAt: 1, difficulty: 'facile', puzzle, solution };
+  const s = fakeStore({ [KEY]: JSON.stringify([null, 42, { id: 'b', puzzle: [1] }, ok]) });
+  const list = listGrids(s);
+  assert.equal(list.length, 1);
+  assert.deepEqual(list[0].revealed, []);
+  assert.equal(list[0].solutionShown, false);
+  assert.deepEqual(getGrid(s, 'a').revealed, []);
+  assert.deepEqual(revealCell(s, 'a', 5).revealed, [5]);
+});

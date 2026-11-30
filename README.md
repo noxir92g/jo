@@ -11,7 +11,8 @@ python3 -m http.server 4173   # puis http://localhost:4173
 ```
 
 Après toute modification d'un fichier, incrémenter `CACHE` dans `sw.js`
-(`jo-v1` → `jo-v2`…) sinon le téléphone garde l'ancienne version.
+(`jo-v1` → `jo-v2`…) sinon le téléphone garde l'ancienne version. Après un push, attendre ~10 min
+(cache de GitHub Pages) avant d'ouvrir l'app sur le téléphone.
 
 ## Mettre en ligne (GitHub Pages, gratuit)
 

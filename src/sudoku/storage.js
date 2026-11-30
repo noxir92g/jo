@@ -4,11 +4,21 @@ const KEY = 'jo.sudoku.grids';
 function readAll(store) {
   try {
     const data = JSON.parse(store.getItem(KEY) ?? '[]');
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(data) ? data.filter(isGrid).map(withDefaults) : [];
   } catch {
     return [];
   }
 }
+
+const isBoard = (b) => Array.isArray(b) && b.length === 81;
+const isGrid = (g) => g !== null && typeof g === 'object' && typeof g.id === 'string'
+  && isBoard(g.puzzle) && isBoard(g.solution);
+const withDefaults = (g) => ({
+  ...g,
+  createdAt: Number(g.createdAt) || 0,
+  revealed: Array.isArray(g.revealed) ? g.revealed : [],
+  solutionShown: g.solutionShown === true,
+});
 
 function writeAll(store, grids) {
   store.setItem(KEY, JSON.stringify(grids));
