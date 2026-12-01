@@ -6,6 +6,11 @@ import {
 
 const store = window.localStorage;
 const LABELS = { facile: 'Facile', moyen: 'Moyen', difficile: 'Difficile' };
+const LEVEL_STYLE = {
+  facile: { color: 'yellow', text: 'Pour se détendre' },
+  moyen: { color: 'orange', text: 'Un peu de réflexion' },
+  difficile: { color: 'blue', text: 'Pour les nuits de garde' },
+};
 
 const formatDate = (ts) =>
   new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -18,20 +23,24 @@ export function renderSudokuMenu(root) {
 
   const grids = listGrids(store);
   root.replaceChildren(
-    h('a', { class: 'back', href: '#/' }, '‹ JO'),
-    h('h1', {}, 'Sudoku'),
-    h('p', { class: 'sub' }, 'Choisis un niveau pour créer une nouvelle grille.'),
+    h('a', { class: 'back pill', href: '#/' }, '← JO'),
+    h('h1', { class: 'display display-md' }, 'Sudoku'),
+    h('p', { class: 'lead' }, 'Choisis un niveau, je te prépare une grille.'),
     h('div', { class: 'levels' },
       Object.entries(LABELS).map(([level, label]) =>
-        h('button', { class: 'primary', onclick: () => newGrid(level) }, label))),
-    h('h2', {}, 'Mes grilles'),
+        h('button', { class: `level tile-${LEVEL_STYLE[level].color}`, onclick: () => newGrid(level) },
+          h('span', { class: 'level-name' }, label),
+          h('span', { class: 'level-text' }, LEVEL_STYLE[level].text),
+          h('span', { class: 'level-arrow', 'aria-hidden': 'true' }, '→')))),
+    h('h2', { class: 'section' }, 'Mes grilles'),
     grids.length === 0
       ? h('p', { class: 'empty' }, 'Aucune grille pour l’instant.')
       : h('ul', { class: 'list' },
           grids.map((g) =>
             h('li', {},
               h('a', { href: `#/sudoku/${g.id}` },
-                h('span', {}, LABELS[g.difficulty] ?? g.difficulty),
+                h('span', { class: `dot dot-${LEVEL_STYLE[g.difficulty]?.color ?? 'orange'}` }),
+                h('span', { class: 'name' }, LABELS[g.difficulty] ?? g.difficulty),
                 h('span', { class: 'meta' }, formatDate(g.createdAt))),
               h('button', {
                 'aria-label': 'Supprimer',
@@ -49,7 +58,7 @@ export function renderSudokuGrid(root, id) {
   const grid = getGrid(store, id);
   if (!grid) {
     root.replaceChildren(
-      h('a', { class: 'back', href: '#/sudoku' }, '‹ Sudoku'),
+      h('a', { class: 'back pill', href: '#/sudoku' }, '← Sudoku'),
       h('p', { class: 'empty' }, 'Grille introuvable.'),
       h('a', { href: '#/sudoku' }, 'Retour aux grilles'));
     return;
@@ -58,8 +67,11 @@ export function renderSudokuGrid(root, id) {
   const rerender = () => renderSudokuGrid(root, id);
   const cells = grid.puzzle.map((given, i) => {
     if (given) return h('div', { class: 'cell given' }, String(given));
-    if (grid.solutionShown || grid.revealed.includes(i)) {
-      return h('div', { class: 'cell revealed' }, String(grid.solution[i]));
+    if (grid.revealed.includes(i)) {
+      return h('div', { class: 'cell revealed' }, h('span', {}, String(grid.solution[i])));
+    }
+    if (grid.solutionShown) {
+      return h('div', { class: 'cell solved' }, h('span', {}, String(grid.solution[i])));
     }
     return h('button', {
       class: 'cell empty-cell',
@@ -69,17 +81,16 @@ export function renderSudokuGrid(root, id) {
   });
 
   root.replaceChildren(
-    h('a', { class: 'back', href: '#/sudoku' }, '‹ Sudoku'),
     h('div', { class: 'header-row' },
-      h('h1', {}, 'Sudoku'),
-      h('span', { class: 'badge' }, LABELS[grid.difficulty] ?? grid.difficulty)),
+      h('a', { class: 'back pill', href: '#/sudoku' }, '← Sudoku'),
+      h('span', { class: `badge tile-${LEVEL_STYLE[grid.difficulty]?.color ?? 'orange'}` }, LABELS[grid.difficulty] ?? grid.difficulty)),
     h('div', { class: 'board' }, cells),
     grid.solutionShown
       ? h('p', { class: 'hint' }, 'Voici la solution complète.')
       : h('p', { class: 'hint' }, 'Touche une case vide pour un indice.'),
     h('div', { class: 'actions' },
       !grid.solutionShown && h('button', {
-        class: 'primary',
+        class: 'primary cta',
         onclick: () => {
           if (confirm('Afficher toute la solution ?')) { markSolutionShown(store, id); rerender(); }
         },
